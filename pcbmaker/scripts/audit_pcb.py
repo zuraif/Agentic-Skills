@@ -7,10 +7,17 @@ import argparse
 import collections
 import os
 import subprocess
+import sys
 import tempfile
+from pathlib import Path
 import pcbnew
 
-DEFAULT_CLI = r"C:\Users\zurai\AppData\Local\Programs\KiCad\8.0\bin\kicad-cli.exe"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from preflight import discover_tools
+
+
+def default_cli() -> str:
+    return discover_tools().get("kicad_cli") or "kicad-cli"
 
 
 def run_cli(cli, args):
@@ -26,17 +33,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sch", required=True)
     ap.add_argument("--pcb", required=True)
-    ap.add_argument("--cli", default=DEFAULT_CLI)
+    ap.add_argument("--cli", default=None, help="Path to kicad-cli binary (auto-discovered if omitted)")
     ap.add_argument("--export-dir")
     ap.add_argument("--step-name", default="board.step")
     args = ap.parse_args()
+    cli = args.cli or default_cli()
 
     tmp = tempfile.mkdtemp(prefix="pcb_audit_")
     erc_rpt = os.path.join(tmp, "erc.rpt")
     drc_rpt = os.path.join(tmp, "drc.rpt")
 
-    rc_erc = run_cli(args.cli, ["sch", "erc", "--exit-code-violations", "-o", erc_rpt, args.sch])
-    rc_drc = run_cli(args.cli, ["pcb", "drc", "--schematic-parity", "--exit-code-violations", "-o", drc_rpt, args.pcb])
+    rc_erc = run_cli(cli, ["sch", "erc", "--exit-code-violations", "-o", erc_rpt, args.sch])
+    rc_drc = run_cli(cli, ["pcb", "drc", "--schematic-parity", "--exit-code-violations", "-o", drc_rpt, args.pcb])
 
     b = pcbnew.LoadBoard(os.path.abspath(args.pcb))
     widths = collections.Counter()
@@ -60,10 +68,10 @@ def main():
         exp = os.path.abspath(args.export_dir)
         gerb = os.path.join(exp, "gerbers")
         os.makedirs(gerb, exist_ok=True)
-        assert run_cli(args.cli, ["pcb", "export", "step", "--subst-models", "--force", "-o", os.path.join(exp, args.step_name), args.pcb]) == 0
-        assert run_cli(args.cli, ["pcb", "export", "gerbers", "-o", gerb + os.sep, args.pcb]) == 0
-        assert run_cli(args.cli, ["pcb", "export", "drill", "-o", gerb + os.sep, args.pcb]) == 0
-        assert run_cli(args.cli, ["pcb", "export", "pos", "--units", "mm", "-o", os.path.join(exp, "positions.csv"), args.pcb]) == 0
+        assert run_cli(cli, ["pcb", "export", "step", "--subst-models", "--force", "-o", os.path.join(exp, args.step_name), args.pcb]) == 0
+        assert run_cli(cli, ["pcb", "export", "gerbers", "-o", gerb + os.sep, args.pcb]) == 0
+        assert run_cli(cli, ["pcb", "export", "drill", "-o", gerb + os.sep, args.pcb]) == 0
+        assert run_cli(cli, ["pcb", "export", "pos", "--units", "mm", "-o", os.path.join(exp, "positions.csv"), args.pcb]) == 0
 
     print("ALL CHECKS PASSED.")
 

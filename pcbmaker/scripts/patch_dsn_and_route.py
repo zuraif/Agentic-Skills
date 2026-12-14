@@ -9,10 +9,13 @@ import math
 import os
 import re
 import subprocess
+import sys
 import tempfile
+from pathlib import Path
 import pcbnew
 
-DEFAULT_JAR = r"C:\Users\zurai\OneDrive\Documents\KiCad\8.0\3rdparty\plugins\app_freerouting_kicad-plugin\jar\freerouting-2.6.0.jar"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from preflight import discover_tools
 
 
 def dist_pt_seg(px, py, x1, y1, x2, y2):
@@ -68,10 +71,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pcb", required=True)
     ap.add_argument("--config", help="Optional JSON defining netclasses, via_count, keepout_boxes_kicad")
-    ap.add_argument("--jar", default=DEFAULT_JAR)
+    ap.add_argument("--jar", default=None, help="Path to freerouting*.jar (auto-discovered if omitted)")
     ap.add_argument("--passes", type=int, default=30)
     ap.add_argument("--vias", type=int, default=24)
     args = ap.parse_args()
+    jar_path = args.jar or discover_tools().get("freerouting_jar")
+    if not jar_path or not os.path.isfile(jar_path):
+        raise SystemExit("FreeRouting JAR not found; pass --jar <path/to/freerouting.jar>")
 
     cfg = {}
     if args.config:
@@ -97,7 +103,7 @@ def main():
     )
 
     res = subprocess.run(
-        ["java", "-jar", args.jar, "-de", patched_dsn, "-do", ses_path,
+        ["java", "-jar", jar_path, "-de", patched_dsn, "-do", ses_path,
          f"--router.autorouter.max_passes={args.passes}", "--gui.enabled=false"],
         capture_output=True, text=True, timeout=240,
     )

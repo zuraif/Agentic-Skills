@@ -5,7 +5,9 @@ description: >-
   the user wants to design, modify, convert, lay out, route, review, audit, or
   export any PCB (schematics, custom KiCad symbols/footprints, FreeRouting autorouting,
   GND copper pours, ERC/DRC/parity verification, Gerbers, drills, STEP 3D models,
-  or Onshape mechanical specs).
+  or Onshape mechanical specs). Do NOT use for general electronics theory,
+  component selection Q&A without a board project, SPICE simulation, or non-KiCad
+  EDA tools (Altium, Eagle, EasyEDA).
 ---
 
 # PCBMAKER — End-to-End KiCad PCB Engineering Workflow
@@ -17,24 +19,20 @@ High-signal runbook for building fabrication-ready, zero-DRC-error 2-layer+ PCBs
 ## Phase 0 — Environment & Lock Pre-Flight
 
 Before generating or editing any schematic or PCB:
-1. **Check Open KiCad Locks:** Run `Get-Process -Name kicad,pcbnew,eeschema -ErrorAction SilentlyContinue` and check for `~*.lck` files in the KiCad directory. Never overwrite `.kicad_sch` / `.kicad_pcb` while an editor window holds an open lock.
-2. **Locate Tooling:** Discover `kicad-cli`, KiCad's bundled Python (`.../KiCad/<ver>/bin/python.exe` which includes `pcbnew`), `java`, and `freerouting-*.jar`.
-3. **Clarify Ambiguous Specs First:** If enclosure envelope, DevKit pitch (`22.86 mm` vs `25.40 mm`), THT vs SMD passives, connector types, battery chemistry, or GPIO assignments are unspecified, ask concise multiple-choice questions before building.
+1. **Run Cross-Platform Preflight:** Execute `python scripts/preflight.py --project-dir <path>` to check for `~*.lck` files, active `kicad`/`pcbnew`/`eeschema` processes, and auto-discover `kicad-cli`, KiCad's bundled Python (`pcbnew`), `java`, `freerouting*.jar`, and standard footprint libraries. Never overwrite `.kicad_sch` / `.kicad_pcb` while an editor window holds an open lock.
+2. **Clarify Ambiguous Specs First:** If board outline/mechanical envelope, layer count, THT vs. SMD constraints, power architecture, or connector pinouts are unspecified, ask concise multiple-choice questions before building.
 
 ---
 
 ## Phase 1 — Electrical & Architecture Audit (Pre-Schematic)
 
 Catch fatal hardware bugs before placing a single symbol:
-1. **Power Budget & Dropout:** Check worst-case load transients (RF `+20 dBm` TX, motors, GPS lock) against regulator dropout. Never feed a standard `AMS1117-3.3` (`~1.1 V` dropout) directly from a `3.7 V` LiPo (`3.0–4.2 V`) without either a boost/buck-boost stage or an LDO swap (`≤ 250 mV` dropout).
-2. **Back-Feed & BMS Isolation:**
-   - Isolate MCU USB `5 V` from battery rails with a series Schottky diode (`1N5819`) + optional shunt jumper (`JP`) for bench-safe vs field-efficiency mode.
-   - When using TP4056 + DW01A protection modules, **keep `B-` (`/BATT_NEG`) strictly isolated from `GND` (`OUT-`)** so low-side over-discharge MOSFETs remain active.
-   - Use keyed connectors (`JST-PH`) for batteries and an accessible power slide/toggle switch on the protected `OUT+` rail.
-3. **Strapping Pins & I/O Protection:**
-   - Audit every assigned pin against MCU boot strapping rules (e.g., ESP32 `GPIO 0, 2, 12, 15`), input-only ADC pins (`GPIO 34–39`), and shared buses.
-   - Drive inductive/capacitive/high-current loads (piezo buzzers, relays) through an NPN/MOSFET driver (`BC547` + base resistor + parallel bleed resistor for passive piezos) rather than directly from `3.3 V` GPIOs.
-4. **Decoupling Placement:** Group bulk electrolytic (`100–220 µF`) + high-frequency ceramic (`100 nF`) caps physically adjacent to RF/MCU power pins, and add an `RC` filter (`100 nF`) close to voltage-divider ADC pins.
+1. **Power Budget & Dropout:** Check worst-case load transients against regulator dropout and thermal limits; verify input voltage range across all operating modes.
+2. **Back-Feed & Rail Isolation:** Protect against reverse current between external power (e.g., USB) and battery/auxiliary rails, keep protected battery negative nodes isolated from system `GND` where required by BMS ICs, and place power switches on protected rails.
+3. **Boot Strapping & I/O Protection:** Audit every assigned pin against MCU boot strapping rules, input-only/ADC constraints, and shared buses. Drive inductive, capacitive, or high-current loads through dedicated transistor/MOSFET stages rather than raw GPIOs.
+4. **Decoupling Placement:** Group bulk + high-frequency ceramic decoupling capacitors physically adjacent to power pins, and add `RC` filtering close to analog/divider ADC pins.
+
+> For specific LiPo/LDO (`AMS1117-3.3`, `TP4056 + DW01A`, `1N5819`), `ESP32` strapping, `BC547` piezo driver, and RF antenna/GPS patch recipes, see [battery_rf_patterns.md](./references/battery_rf_patterns.md).
 
 ---
 
@@ -58,9 +56,9 @@ Never assume a footprint's `(0, 0)` origin equals its geometric body center:
 ## Phase 3 — Outline, RF Keep-Outs & Counterpoise
 
 1. **Board Outline (`Edge.Cuts`):** Construct closed tangent loops of `SHAPE_T_SEGMENT` and `SHAPE_T_ARC` (`0.05 mm` width) with identical shared endpoints for corner fillets and milled cable/coax notches.
-2. **Antenna Keep-Outs (`rule_area`):**
-   - **PCB/Chip/Monopole Antennas (Wi-Fi/BLE/LoRa):** Block copper pour, tracks, and vias on **all copper layers** (`SetDoNotAllowPads(False)`, `SetDoNotAllowFootprints(False)`).
-   - **Ceramic GPS Patch Antennas:** Pour a **solid, unbroken `GND` counterpoise** on `B.Cu` beneath the patch, while creating a `rule_area` with `SetDoNotAllowCopperPour(False)` and `SetDoNotAllowTracks(True)` / `SetDoNotAllowVias(True)` so no noisy SPI/I2C/PWM traces pass underneath.
+2. **Antenna & High-Speed Keep-Outs (`rule_area`):**
+   - For PCB/chip/monopole antennas, block copper pour, tracks, and vias on **all copper layers** (`SetDoNotAllowPads(False)`, `SetDoNotAllowFootprints(False)`).
+   - For patch antennas or sensitive RF sub-blocks requiring a ground counterpoise, allow solid `GND` pour (`SetDoNotAllowCopperPour(False)`) while blocking noisy signal tracks and vias (`SetDoNotAllowTracks(True)`, `SetDoNotAllowVias(True)`). See [battery_rf_patterns.md](./references/battery_rf_patterns.md) for Wi-Fi/LoRa/GPS details.
 
 ---
 
@@ -87,9 +85,15 @@ Never declare a PCB done until [audit_pcb.py](./scripts/audit_pcb.py) (or equiva
 
 ---
 
-## Deep Reference & Helpers
+## Bundled Helpers & References
 
-- Technical pitfall guide (pcbnew API, `.dsn` grammar, VRML offsets, coordinate math): [kicad_pcbnew_pitfalls.md](./references/kicad_pcbnew_pitfalls.md)
+- Cross-platform lock, process & toolchain preflight: [preflight.py](./scripts/preflight.py)
+  - `python scripts/preflight.py --project-dir <path> [--require-routing]`
 - Footprint origin & bounding-box inspector: [inspect_footprints.py](./scripts/inspect_footprints.py)
+  - `<kicad_python> scripts/inspect_footprints.py [custom_pretty_dir] Lib:FootprintName ...`
 - FreeRouting + GND pour + collision-free stitching script: [patch_dsn_and_route.py](./scripts/patch_dsn_and_route.py)
+  - `<kicad_python> scripts/patch_dsn_and_route.py --pcb <board.kicad_pcb> [--config route_cfg.json] [--jar <freerouting.jar>] [--passes 30] [--vias 24]`
 - Automated ERC/DRC/net-width/export verifier: [audit_pcb.py](./scripts/audit_pcb.py)
+  - `<kicad_python> scripts/audit_pcb.py --sch <board.kicad_sch> --pcb <board.kicad_pcb> [--cli <kicad-cli>] [--export-dir <exports>] [--step-name board.step]`
+- Technical pitfall guide (pcbnew API, `.dsn` grammar, VRML offsets, coordinate math): [kicad_pcbnew_pitfalls.md](./references/kicad_pcbnew_pitfalls.md)
+- Battery, power, MCU strapping & RF layout patterns: [battery_rf_patterns.md](./references/battery_rf_patterns.md)

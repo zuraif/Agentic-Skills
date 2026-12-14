@@ -1,0 +1,3 @@
+# pcbmaker uses KiCad 8+ bundled Python (which provides `pcbnew`).
+# All helper scripts in `pcbmaker/scripts/` rely strictly on Python stdlib + `pcbnew`
+# and external tools (`kicad-cli`, `java`, `freerouting-*.jar`) discovered via `scripts/preflight.py`.

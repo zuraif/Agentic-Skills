@@ -1,0 +1,51 @@
+{
+  "_meta": {
+    "part_name": "Minimal L-Bracket",
+    "dwg_no": "EX-BRK-001",
+    "units": "mm",
+    "datum": "Bottom-left outer corner at (0.00, 0.00, 0.00), +X right, +Y up, +Z normal to base flange",
+    "tolerance_standard": "ISO 2768-m"
+  },
+  "material": {
+    "name": "Aluminum 6061-T6",
+    "thickness_mm": 3.0,
+    "_source": "Example single-part L-bracket fixture"
+  },
+  "geometry": {
+    "base_length_mm": 40.0,
+    "base_width_mm": 25.0,
+    "upright_height_mm": 30.0,
+    "inner_bend_radius_mm": 3.0,
+    "outer_corner_fillet_mm": 4.0
+  },
+  "mounting_holes": [
+    {
+      "id": "H1",
+      "face": "base",
+      "x_mm": 12.0,
+      "y_mm": 12.5,
+      "diameter_mm": 4.5,
+      "_source": "M4 clearance (ISO 273 medium)"
+    },
+    {
+      "id": "H2",
+      "face": "base",
+      "x_mm": 28.0,
+      "y_mm": 12.5,
+      "diameter_mm": 4.5,
+      "_source": "M4 clearance (ISO 273 medium)"
+    },
+    {
+      "id": "H3",
+      "face": "upright",
+      "y_mm": 12.5,
+      "z_mm": 18.0,
+      "diameter_mm": 5.5,
+      "_source": "M5 clearance (ISO 273 medium)"
+    }
+  ],
+  "manufacturing": {
+    "laser_kerf_mm": 0.15,
+    "_source": "Standard fiber laser kerf for 3 mm 6061-T6 flat pattern"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gnd_net": "GND",
+  "default_width_um": 250,
+  "clearance_um": 200,
+  "stitch_vias": 12,
+  "classes": {
+    "POWER": {
+      "nets": ["VCC", "GND"],
+      "width_um": 600,
+      "clearance_um": 250,
+      "via": "Via[0-1]_600:300_um"
+    }
+  }
+}

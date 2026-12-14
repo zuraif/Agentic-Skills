@@ -1,4 +1,4 @@
-﻿"""ISO 128 SVG vector drafting helpers & OCP B-Rep HLR/Section projection engine.
+"""ISO 128 SVG vector drafting helpers & OCP B-Rep HLR/Section projection engine.
 
 Provides exact millimeter-scale A3 zoned sheet borders, ISO 128 line weights,
 filled 15-degree arrowheads, dimensioning primitives, 3rd-angle projection symbol,
@@ -205,6 +205,17 @@ class SvgCanvas:
             f"  <defs>\n  {defs_block}\n  </defs>\n"
             f"{body}\n"
             f"</svg>\n"
+        )
+
+    def check_layout(self, *, strict_frame: bool = False) -> dict:
+        """Run programmatic bounds and label-overlap sanity checks on the SVG."""
+        from check_svg import check_svg_layout
+
+        return check_svg_layout(
+            self.to_svg(),
+            width_mm=self.width_mm,
+            height_mm=self.height_mm,
+            strict_frame=strict_frame,
         )
 
 

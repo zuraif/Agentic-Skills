@@ -5,9 +5,11 @@ Run with KiCad's Python interpreter:
 """
 import os
 import sys
+from pathlib import Path
 import pcbnew
 
-DEFAULT_KICAD_FP = r"C:\Users\zurai\AppData\Local\Programs\KiCad\8.0\share\kicad\footprints"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from preflight import discover_tools
 
 
 def main():
@@ -33,6 +35,7 @@ def main():
     else:
         targets = args
 
+    default_fp_dir = discover_tools().get("footprints_dir")
     for item in targets:
         if ":" not in item:
             print(f"SKIP (expected Lib:Name): {item}")
@@ -40,8 +43,11 @@ def main():
         lib, name = item.split(":", 1)
         if custom_dir and os.path.exists(os.path.join(custom_dir, f"{name}.kicad_mod")):
             lib_dir = custom_dir
+        elif default_fp_dir:
+            lib_dir = os.path.join(default_fp_dir, f"{lib}.pretty")
         else:
-            lib_dir = os.path.join(DEFAULT_KICAD_FP, f"{lib}.pretty")
+            print(f"NOT FOUND (no KiCad footprints dir discovered): {item}")
+            continue
         fp = pcbnew.FootprintLoad(lib_dir, name)
         if fp is None:
             print(f"NOT FOUND: {item} in {lib_dir}")

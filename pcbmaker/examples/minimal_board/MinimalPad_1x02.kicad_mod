@@ -1,0 +1,10 @@
+(footprint "MinimalPad_1x02"
+  (version 20240108)
+  (generator "pcbmaker_example")
+  (layer "F.Cu")
+  (attr through_hole)
+  (fp_text reference "J1" (at 1.27 -2.0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_text value "Conn_01x02" (at 1.27 2.0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (pad "1" thru_hole rect (at 0 0) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask"))
+  (pad "2" thru_hole oval (at 2.54 0) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask"))
+)

@@ -1,0 +1,7 @@
+cadquery>=2.4.0
+trimesh>=4.0.0
+ezdxf>=1.1.0
+typst>=0.11.0
+pypdfium2>=4.25.0
+vtk>=9.3.0
+numpy>=1.24.0
